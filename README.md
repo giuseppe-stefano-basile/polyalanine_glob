@@ -68,7 +68,7 @@ Each production chunk advances from the newest numbered restart in
 Summarize raw solute force dumps after chunks finish:
 
 ```bash
-python scripts/analyze_raw_solute_forces.py --repo-root /absolute/path/to/Alanine_polypeptide
+python scripts/analyze_raw_solute_forces.py --repo-root /absolute/path/to/polyalanine_glob
 ```
 
 ## Optional Local Regeneration
@@ -77,5 +77,5 @@ The capped ALA15 helix PDB is included. To regenerate it on a machine with
 Amber `tleap`:
 
 ```bash
-REPO_ROOT=/absolute/path/to/Alanine_polypeptide bash scripts/build_ala15_helix.sh
+REPO_ROOT=/absolute/path/to/polyalanine_glob bash scripts/build_ala15_helix.sh
 ```

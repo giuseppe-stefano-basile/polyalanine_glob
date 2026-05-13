@@ -1,4 +1,4 @@
-pdb=/home/utente/giuseppe/Alanine_polypeptide/systems/ala15_capped_helix.pdb
+pdb=systems/ala15_capped_helix.pdb
 atoms=162
 elements=C:48 H:82 N:16 O:16
 mass_com=(5.455511, -10.586422, 6.442988)
