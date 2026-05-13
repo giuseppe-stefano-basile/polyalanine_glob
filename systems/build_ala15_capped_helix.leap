@@ -1,0 +1,5 @@
+source leaprc.protein.ff14SB
+mol = sequence { ACE ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA ALA NME }
+impose mol { { 2 16 } } { { "N" "CA" "C" "N" -47.0 } { "C" "N" "CA" "C" -57.0 } }
+savepdb mol ala15_capped_helix.pdb
+quit

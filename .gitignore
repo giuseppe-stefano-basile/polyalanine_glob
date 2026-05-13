@@ -1,0 +1,9 @@
+runs/
+logs/
+analysis/*.csv
+analysis/*.png
+systems/_tleap_build/
+*.pyc
+__pycache__/
+log.lammps
+slurm-*.out

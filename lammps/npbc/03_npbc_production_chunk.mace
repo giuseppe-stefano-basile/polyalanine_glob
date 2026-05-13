@@ -1,0 +1,67 @@
+# NPBC production chunk. Raw MACE solute forces are captured before tethering.
+
+log                 ${log_file}
+
+units               metal
+atom_style          molecular
+atom_modify         map yes
+newton              on
+dimension           3
+boundary            f f f
+
+variable            species1 string C
+variable            species2 string N
+variable            species3 string O
+variable            species4 string H
+variable            R         equal ${sphere_r}
+variable            rho       equal ${rho0}
+variable            dr_a      equal ${dr}
+variable            nl        equal ${nlayers}
+variable            scale     equal ${vdw_scale}
+variable            T         equal ${temp_k}
+variable            dt        equal ${dt_ps}
+variable            tdamp     equal ${tdamp_ps}
+variable            k_anchor  equal ${anchor_k}
+
+read_restart        ${start_restart}
+timestep            ${dt}
+
+pair_style          mliap unified ${model_path} 0
+pair_coeff          * * ${species1} ${species2} ${species3} ${species4}
+suffix              off
+
+group               solute molecule 1
+group               solvent subtract all solute
+
+compute             t_solute  solute temp
+compute             t_solvent solvent temp
+compute             com_solv  solvent com
+variable            rcom_solv equal sqrt(c_com_solv[1]^2+c_com_solv[2]^2+c_com_solv[3]^2)
+variable            r_atom    atom sqrt(x*x+y*y+z*z)
+compute             rmax_all  all reduce max v_r_atom
+compute             rmax_solv solvent reduce max v_r_atom
+
+thermo_style        custom step time temp c_t_solute c_t_solvent v_rcom_solv c_rmax_all c_rmax_solv etotal epair press
+thermo              ${thermo_stride}
+thermo_modify       flush yes
+
+fix                 raw solute store/force
+fix                 anchor solute spring tether ${k_anchor} 0.0 0.0 0.0 0.0
+fix                 int_sol solute nvt temp ${T} ${T} ${tdamp}
+fix                 int_solv solvent nvt temp ${T} ${T} ${tdamp}
+fix                 rmom all momentum 10 linear 1 1 1
+fix                 wall solvent cavity/reflect sphere 0.0 0.0 0.0 ${R} 0
+fix                 mf solvent cavity/meanfield sphere 0.0 0.0 0.0 ${R} ${rho} ${dr_a} ${nl} vdwparm ${vdwparm_file} gauout ${chunk_dir}/gau_npbc_prod.out vdw_scale ${scale} opt no gaufile ${gau_file} write_every 1 dens yes dens_every ${dens_stride} densfile ${chunk_dir}/dens_shells_npbc_prod.dat
+
+dump                draw solute custom ${dump_stride} ${chunk_dir}/npbc_raw_forces.dump id mol type x y z f_raw[1] f_raw[2] f_raw[3]
+dump_modify         draw sort id append no
+dump                dall all custom ${dump_stride} ${chunk_dir}/npbc_all_atoms.dump id mol type x y z
+dump_modify         dall sort id append no
+
+restart             ${restart_stride} ${restart_pattern}
+
+run                 ${chunk_stop} upto
+
+write_restart       ${run_dir}/restarts/restart_npbc_prod_step_${chunk_stop}.lammps
+write_data          ${chunk_dir}/npbc_prod_step_${chunk_stop}.data
+print ">>> NPBC production chunk complete"

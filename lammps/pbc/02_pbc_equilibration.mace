@@ -1,0 +1,57 @@
+# PBC NVT equilibration.
+
+log                 ${log_file}
+
+units               metal
+atom_style          molecular
+atom_modify         map yes
+newton              on
+dimension           3
+boundary            p p p
+
+variable            species1 string C
+variable            species2 string N
+variable            species3 string O
+variable            species4 string H
+variable            T         equal ${temp_k}
+variable            dt        equal ${dt_ps}
+variable            tdamp     equal ${tdamp_ps}
+variable            k_anchor  equal ${anchor_k}
+
+read_restart        ${run_dir}/restart_pbc_minimize.lammps
+timestep            ${dt}
+
+pair_style          mliap unified ${model_path} 0
+pair_coeff          * * ${species1} ${species2} ${species3} ${species4}
+suffix              off
+
+group               solute molecule 1
+group               solvent subtract all solute
+
+compute             t_solute  solute temp
+compute             t_solvent solvent temp
+compute             com_solute solute com
+variable            rcom_solute equal sqrt(c_com_solute[1]^2+c_com_solute[2]^2+c_com_solute[3]^2)
+
+thermo_style        custom step time temp c_t_solute c_t_solvent v_rcom_solute etotal epair press vol
+thermo              500
+thermo_modify       flush yes
+
+velocity            solute create ${T} 24680 mom yes rot yes dist gaussian loop geom
+velocity            solvent create ${T} 24681 mom yes rot yes dist gaussian loop geom
+
+fix                 anchor solute spring tether ${k_anchor} 0.0 0.0 0.0 0.0
+fix                 int_sol solute nvt temp ${T} ${T} ${tdamp}
+fix                 int_solv solvent nvt temp ${T} ${T} ${tdamp}
+fix                 rmom all momentum 10 linear 1 1 1
+
+dump                deq all custom 500 ${run_dir}/logs/traj_pbc_eq.dump id mol type x y z
+dump_modify         deq sort id append no
+
+run                 ${eq_steps}
+
+reset_timestep      0
+write_restart       ${run_dir}/restart_pbc_eq_final.lammps
+write_restart       ${run_dir}/restarts/restart_pbc_prod_step_0.lammps
+write_data          ${run_dir}/pbc_eq_final.data
+print ">>> PBC equilibration complete"

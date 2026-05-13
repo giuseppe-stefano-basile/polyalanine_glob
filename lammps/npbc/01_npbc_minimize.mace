@@ -1,0 +1,37 @@
+# NPBC extracted sphere minimization for capped ALA15.
+
+log                 ${log_file}
+
+units               metal
+atom_style          molecular
+atom_modify         map yes
+newton              on
+dimension           3
+boundary            f f f
+
+variable            species1 string C
+variable            species2 string N
+variable            species3 string O
+variable            species4 string H
+variable            R        equal ${sphere_r}
+
+read_data           ${input_data}
+
+pair_style          mliap unified ${model_path} 0
+pair_coeff          * * ${species1} ${species2} ${species3} ${species4}
+
+group               solute molecule 1
+group               solvent subtract all solute
+
+fix                 freeze_solute solute setforce 0.0 0.0 0.0
+fix                 wall solvent cavity/reflect sphere 0.0 0.0 0.0 ${R} 0
+
+thermo_style        custom step time temp etotal epair press
+thermo              100
+thermo_modify       flush yes
+
+minimize            1.0e-6 1.0e-8 10000 100000
+
+write_restart       ${run_dir}/restart_npbc_minimize.lammps
+write_data          ${run_dir}/npbc_minimized.data
+print ">>> NPBC minimization complete"

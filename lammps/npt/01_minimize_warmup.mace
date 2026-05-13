@@ -1,0 +1,53 @@
+# Capped ALA15 bulk NPT setup: minimization and solvent warmup.
+
+log                 ${log_file}
+
+units               metal
+atom_style          molecular
+atom_modify         map yes
+newton              on
+dimension           3
+boundary            p p p
+
+variable            species1 string C
+variable            species2 string N
+variable            species3 string O
+variable            species4 string H
+
+read_data           ${bulk_data}
+
+pair_style          mliap unified ${model_path} 0
+pair_coeff          * * ${species1} ${species2} ${species3} ${species4}
+
+group               solute molecule 1
+group               solvent subtract all solute
+
+velocity            solute set 0.0 0.0 0.0
+fix                 freeze_solute solute setforce 0.0 0.0 0.0
+timestep            0.001
+
+thermo_style        custom step time temp etotal epair press vol
+thermo              1000
+thermo_modify       flush yes
+
+print ">>> Phase 1a: energy minimization"
+minimize            1.0e-4 1.0e-6 10000 100000
+
+print ">>> Phase 1b: solvent warmup at 25 K"
+velocity            solvent create 25.0 45678 mom yes rot yes dist gaussian
+velocity            solute set 0.0 0.0 0.0
+fix                 nve_warmup solvent nve
+fix                 langevin_warmup solvent langevin 25.0 25.0 0.05 48574
+run                 ${warmup_steps}
+unfix               nve_warmup
+unfix               langevin_warmup
+
+print ">>> Phase 1c: solvent ramp 25 K -> 200 K"
+fix                 nve_ramp solvent nve
+fix                 langevin_ramp solvent langevin 25.0 200.0 0.05 48575
+run                 ${ramp_steps}
+unfix               nve_ramp
+unfix               langevin_ramp
+
+write_restart       ${run_dir}/restart_npt_phase1_warmup.lammps
+print ">>> Phase 1 complete"

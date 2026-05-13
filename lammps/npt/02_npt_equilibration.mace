@@ -1,0 +1,55 @@
+# Capped ALA15 bulk NPT equilibration.
+
+log                 ${log_file}
+
+units               metal
+atom_style          molecular
+atom_modify         map yes
+newton              on
+dimension           3
+boundary            p p p
+
+variable            species1 string C
+variable            species2 string N
+variable            species3 string O
+variable            species4 string H
+variable            T        equal ${temp_k}
+variable            P        equal ${press_bar}
+variable            dt       equal ${dt_ps}
+variable            tdamp    equal ${tdamp_ps}
+variable            pdamp    equal ${pdamp_ps}
+
+read_restart        ${run_dir}/restart_npt_phase1_warmup.lammps
+timestep            ${dt}
+
+pair_style          mliap unified ${model_path} 0
+pair_coeff          * * ${species1} ${species2} ${species3} ${species4}
+suffix              off
+
+group               solute molecule 1
+group               solvent subtract all solute
+
+velocity            solute set 0.0 0.0 0.0
+fix                 freeze_solute solute setforce 0.0 0.0 0.0
+
+compute             t_solute  solute temp
+compute             t_solvent solvent temp
+
+velocity            solvent create ${T} 987654 mom yes rot yes dist gaussian
+velocity            solute set 0.0 0.0 0.0
+
+fix                 npt_eq solvent npt temp ${T} ${T} ${tdamp} iso ${P} ${P} ${pdamp} dilate solvent
+fix_modify          npt_eq temp t_solvent
+fix                 rmom solvent momentum 10 linear 1 1 1
+
+thermo_style        custom step time temp c_t_solute c_t_solvent etotal epair press vol
+thermo              1000
+thermo_modify       temp t_solvent flush yes
+
+dump                traj_eq all atom 1000 ${run_dir}/logs/traj_bulk_npt_eq.dump
+restart             50000 ${run_dir}/restart_npt_phase2_eq_*.lammps
+
+run                 ${eq_steps}
+
+write_restart       ${run_dir}/restart_npt_phase2_eq_final.lammps
+print ">>> NPT equilibration complete"
