@@ -6,7 +6,7 @@
 #SBATCH --partition=boost_usr_prod
 
 set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+export REPO_ROOT="${REPO_ROOT:-/leonardo/home/userexternal/gbasile0/polyalanine_glob}"
+export ALA15_SCRIPT_DIR="${ALA15_SCRIPT_DIR:-${REPO_ROOT}/scripts}"
 export ALA15_CONFIG_FILE="${ALA15_CONFIG_FILE:-${REPO_ROOT}/configs/leonardo.env}"
-bash "${REPO_ROOT}/scripts/run_production_chunk.sh" npbc
+bash "${ALA15_SCRIPT_DIR}/run_production_chunk.sh" npbc

@@ -9,6 +9,14 @@ die() {
 }
 
 script_dir() {
+  if [[ -n "${ALA15_SCRIPT_DIR:-}" ]]; then
+    printf "%s\n" "${ALA15_SCRIPT_DIR}"
+    return
+  fi
+  if [[ -n "${SCRIPT_DIR:-}" ]]; then
+    printf "%s\n" "${SCRIPT_DIR}"
+    return
+  fi
   cd "$(dirname "${BASH_SOURCE[0]}")" && pwd
 }
 
